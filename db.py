@@ -217,8 +217,15 @@ def latest_date() -> "pd.Timestamp | None":
 
 def query(sql: str, params: tuple = ()) -> pd.DataFrame:
     """Esegue una query SQL e restituisce il risultato come tabella pandas."""
-    with _connect() as con:
-        return pd.read_sql_query(sql, con, params=params)
+    # Se in quel momento il file è occupato o appena sostituito dall'aggiornamento, basta riprovare
+    for i in range(3):
+        try:
+            with _connect() as con:
+                return pd.read_sql_query(sql, con, params=params)
+        except (sqlite3.OperationalError, pd.errors.DatabaseError):
+            if i == 2:
+                raise
+            time.sleep(1)
 
 
 if __name__ == "__main__":

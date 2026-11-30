@@ -71,3 +71,24 @@ def test_fred_complete_detects_missing_series(fake_db):
     with sqlite3.connect(fake_db) as con:
         con.execute("INSERT INTO fred VALUES (?, '2026-01-01', 1.0)", (db.FRED_SERIES[-1],))
     assert db.fred_complete() is True
+
+
+def test_query_retries_on_transient_error(monkeypatch):
+    """Un errore momentaneo (file occupato o appena sostituito) non deve rompere la pagina."""
+    import sqlite3
+    import pandas as pd
+    import db
+
+    calls = {"n": 0}
+    real = pd.read_sql_query
+
+    def flaky(*args, **kwargs):
+        calls["n"] += 1
+        if calls["n"] < 3:
+            raise sqlite3.OperationalError("database is locked")
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(pd, "read_sql_query", flaky)
+    monkeypatch.setattr(db.time, "sleep", lambda s: None)
+    assert db.query("SELECT 1 AS x")["x"].iloc[0] == 1
+    assert calls["n"] == 3
