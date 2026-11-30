@@ -276,7 +276,7 @@ def prepare_database() -> None:
         except Exception:
             pass
     if db.macro_exists() and latest is not None and (pd.Timestamp.today().normalize() - latest).days >= 2:
-        db.refresh_in_background()
+        db.refresh_in_background(on_done=st.cache_data.clear)
 
 
 @st.cache_data(ttl=3600)

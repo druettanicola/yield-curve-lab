@@ -180,9 +180,17 @@ def _refresh_copy() -> bool:
         _refresh_lock.release()
 
 
-def refresh_in_background() -> None:
-    """Fa partire l'aggiornamento dei dati in secondo piano: la pagina non aspetta il download."""
-    threading.Thread(target=_refresh_copy, name="data-refresh", daemon=True).start()
+def refresh_in_background(on_done=None) -> None:
+    """Fa partire l'aggiornamento dei dati in secondo piano: la pagina non aspetta il download.
+
+    Se l'aggiornamento riesce chiama on_done (la pagina lo usa per buttare via i dati in memoria
+    e rileggere quelli nuovi, invece di aspettare un'ora).
+    """
+    def run():
+        if _refresh_copy() and on_done is not None:
+            on_done()
+
+    threading.Thread(target=run, name="data-refresh", daemon=True).start()
 
 
 def macro_exists() -> bool:

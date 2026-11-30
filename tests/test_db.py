@@ -92,3 +92,18 @@ def test_query_retries_on_transient_error(monkeypatch):
     monkeypatch.setattr(db.time, "sleep", lambda s: None)
     assert db.query("SELECT 1 AS x")["x"].iloc[0] == 1
     assert calls["n"] == 3
+
+
+def test_refresh_calls_on_done_only_on_success(monkeypatch):
+    """La pagina rilegge i dati nuovi solo se l'aggiornamento è riuscito."""
+    import threading
+    import db
+
+    for result, expected in ((True, 1), (False, 0)):
+        calls = []
+        monkeypatch.setattr(db, "_refresh_copy", lambda r=result: r)
+        db.refresh_in_background(on_done=lambda: calls.append(1))
+        for t in threading.enumerate():
+            if t.name == "data-refresh":
+                t.join(timeout=5)
+        assert len(calls) == expected
