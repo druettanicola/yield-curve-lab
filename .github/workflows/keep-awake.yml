@@ -2,7 +2,7 @@ name: Keep app awake
 
 on:
   schedule:
-    - cron: "0 */6 * * *"   # ogni 6 ore (Streamlit addormenta dopo ~12 ore)
+    - cron: "23 * * * *"   # ogni ora al minuto 23: GitHub salta spesso le esecuzioni, meglio abbondare
   workflow_dispatch:
 
 jobs:
