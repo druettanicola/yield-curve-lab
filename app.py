@@ -9,6 +9,7 @@ Struttura del file:
 I testi non sono scritti qui dentro: stanno in i18n.py, nelle due lingue.
 """
 import os
+import time
 import html
 
 import numpy as np
@@ -276,7 +277,18 @@ def prepare_database() -> None:
             db.update_fred()  # database creato prima delle serie sul credito: le aggiunge una volta sola
         except Exception:
             pass
-    if db.macro_exists() and latest is not None and (pd.Timestamp.today().normalize() - latest).days >= 2:
+
+
+def refresh_if_stale() -> None:
+    """Se i dati hanno 2 o più giorni li aggiorna in secondo piano (al massimo un tentativo ogni 30 minuti).
+
+    Sta FUORI da load_all di proposito: quella funzione è in memoria per un'ora, e finché lo è
+    nessuno si accorgerebbe che i dati sono vecchi.
+    """
+    latest = db.latest_date()
+    stale = latest is not None and (pd.Timestamp.today().normalize() - latest).days >= 2
+    recently_tried = time.time() - db.refresh_info.get("started", 0) < 1800
+    if stale and db.macro_exists() and not recently_tried:
         db.refresh_in_background(on_done=st.cache_data.clear)
 
 
@@ -956,6 +968,7 @@ def about_section():
 # ------------------------------------------------------------- pagina -----
 language_switch()
 
+refresh_if_stale()
 with st.spinner(t("loading")):
     wide, spread, macro = load_all()
 

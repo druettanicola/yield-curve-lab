@@ -167,7 +167,7 @@ def _refresh_copy() -> bool:
     """
     if not _refresh_lock.acquire(blocking=False):
         return False  # un altro aggiornamento è già in corso
-    refresh_info.update(state="in corso", error="")
+    refresh_info.update(state="in corso", error="", started=time.time())
     tmp = DB_PATH.with_name(DB_PATH.name + ".refresh")
     try:
         shutil.copyfile(DB_PATH, tmp)
