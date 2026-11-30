@@ -155,6 +155,7 @@ def update_fred(path: Path | None = None) -> None:
 
 
 _refresh_lock = threading.Lock()
+refresh_info = {"state": "mai partito", "error": ""}  # per la pagina ?debug=1
 
 
 def _refresh_copy() -> bool:
@@ -166,14 +167,18 @@ def _refresh_copy() -> bool:
     """
     if not _refresh_lock.acquire(blocking=False):
         return False  # un altro aggiornamento è già in corso
+    refresh_info.update(state="in corso", error="")
     tmp = DB_PATH.with_name(DB_PATH.name + ".refresh")
     try:
         shutil.copyfile(DB_PATH, tmp)
         update(tmp)
         update_macro(tmp)
         os.replace(tmp, DB_PATH)  # sostituzione atomica
+        refresh_info.update(state="riuscito")
         return True
     except Exception:
+        import traceback
+        refresh_info.update(state="fallito", error=traceback.format_exc())
         return False
     finally:
         tmp.unlink(missing_ok=True)

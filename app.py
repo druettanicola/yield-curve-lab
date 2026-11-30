@@ -8,6 +8,7 @@ Struttura del file:
 
 I testi non sono scritti qui dentro: stanno in i18n.py, nelle due lingue.
 """
+import os
 import html
 
 import numpy as np
@@ -957,6 +958,13 @@ language_switch()
 
 with st.spinner(t("loading")):
     wide, spread, macro = load_all()
+
+if st.query_params.get("debug"):
+    st.code(
+        f"aggiornamento dati: {db.refresh_info['state']}\n"
+        f"cartella scrivibile: {os.access(db.DB_PATH.parent, os.W_OK)}\n"
+        f"ultima data nel database: {db.latest_date()}\n{db.refresh_info['error']}"
+    )
 
 bands = macro["bands"] if macro else an.RECESSIONS
 
