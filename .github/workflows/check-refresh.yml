@@ -1,0 +1,27 @@
+name: Check refresh (temporaneo)
+on: workflow_dispatch
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - run: pip install -r requirements.txt
+      - run: |
+          python - <<'PY'
+          import shutil, tempfile, time, traceback, sqlite3
+          from pathlib import Path
+          import db
+          tmp = Path(tempfile.mkdtemp()) / "t.db"
+          shutil.copyfile(db.DB_PATH, tmp)
+          t = time.time()
+          try:
+              db.update(tmp); print("update ok", round(time.time() - t, 1))
+              db.update_macro(tmp); print("update_macro ok", round(time.time() - t, 1))
+          except Exception:
+              traceback.print_exc()
+          print("latest", sqlite3.connect(tmp).execute("select max(date) from yields").fetchone())
+          PY
